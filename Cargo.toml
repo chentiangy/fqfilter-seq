@@ -1,0 +1,9 @@
+[package]
+name = "fqfilter-seq"
+version = "0.1.0"
+edition = "2021"
+description = "Streaming FASTQ quality filter with sliding-window trimming"
+license = "MIT"
+repository = "https://github.com/chentiangy/fqfilter-seq"
+
+[dependencies]
