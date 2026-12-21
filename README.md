@@ -18,7 +18,7 @@ Requires Rust 1.75 or newer.
 
 ```sh
 cargo build --release
-# binary at target/release/fqfilter-seq
+# binaries at target/release/fqfilter-seq and target/release/fqstats
 
 # or install into ~/.cargo/bin
 cargo install --path .
@@ -71,6 +71,27 @@ For `read2`, the window `I###` averages 11.5 and fails the threshold, so the
 read is cut at index 2 and then dropped for being shorter than 6 bases.
 Stderr reports `fqfilter-seq: kept 1/2 reads (10/16 bases)`.
 
+## Summary statistics (`fqstats`)
+
+The `fqstats` binary streams the same FASTQ input and prints a one-line JSON
+summary to standard output. It reuses the parser and Phred+33 validation from
+the library.
+
+```sh
+fqstats reads.fastq
+# or
+zcat reads.fastq.gz | fqstats
+```
+
+```json
+{"reads":2,"bases":6,"min_len":2,"max_len":4,"mean_len":3.00,"gc_fraction":0.6667,"mean_phred":27.33}
+```
+
+Fields: `reads` (records parsed), `bases` (total sequence bases), `min_len`
+and `max_len` (read length range), `mean_len` (bases per read), `gc_fraction`
+(fraction of bases that are G or C, case-insensitive) and `mean_phred` (mean
+Phred score across all bases). Empty input prints zeroes.
+
 ## Input format
 
 - Four-line FASTQ records: `@header`, sequence, `+` separator line, quality.
@@ -98,17 +119,19 @@ Stderr reports `fqfilter-seq: kept 1/2 reads (10/16 bases)`.
 - One FASTQ record is held at a time: O(L) memory, where L is the longest
   read, independent of file size.
 - Input and output use buffered readers/writers (8 KiB buffers).
-- `phred_scores` allocates one `Vec<u8>` per kept read for validation; that
+- `phred_scores` allocates one `Vec<u8>` per record for validation; that
   buffer is dropped before the next record is read.
 
 ## Layout
 
 ```text
-Cargo.toml        package manifest
-src/lib.rs        library root exporting the modules below
-src/fastq.rs      four-line FASTQ reader/writer and validation
-src/quality.rs    Phred+33 decoding, sliding-window trimming, thresholds
-src/main.rs       command-line interface and streaming loop
+Cargo.toml            package manifest
+src/lib.rs            library root exporting the modules below
+src/fastq.rs          four-line FASTQ reader/writer and validation
+src/quality.rs        Phred+33 decoding, sliding-window trimming, thresholds
+src/main.rs           fqfilter-seq command-line interface and streaming loop
+src/bin/fqstats.rs    fqstats summary-statistics binary
+tests/cli_smoke.rs    end-to-end tests for both binaries
 ```
 
 ## Citation
